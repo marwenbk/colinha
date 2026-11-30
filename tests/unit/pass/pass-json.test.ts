@@ -28,18 +28,20 @@ describe('buildPassJson', () => {
       teamIdentifier: TEAM_ID,
       organizationName: ORG_NAME,
       serialNumber: SERIAL,
-      description: 'Documentos',
+      description: t('pass.description.docs'),
       foregroundColor: 'rgb(255,255,255)',
     });
     expect(json.backgroundColor).toMatch(/^rgb\(\d+,\d+,\d+\)$/);
     expect(json.labelColor).toMatch(/^rgb\(\d+,\d+,\d+\)$/);
     expect(json).not.toHaveProperty('generic');
-    expect(json).toHaveProperty('eventTicket');
+    expect(json).toHaveProperty('eventTicket.headerFields', [
+      { key: 'cardType', value: 'Documentos' },
+    ]);
   });
 
-  it('uses Wallet features: flag logo, no sharing, barcode alt text, tappable address', () => {
+  it('uses Wallet features: Colinha wordmark, no sharing, barcode alt text, tappable address', () => {
     const docs = buildPassJson(toLayout(docsCard, t, 'https://x.test/'), SERIAL);
-    expect(docs.logoText).toBe('\u{1F1E7}\u{1F1F7}');
+    expect(docs.logoText).toBe(ORG_NAME);
     expect(docs.sharingProhibited).toBe(true);
     expect(docs.barcodes).toEqual([
       expect.objectContaining({ format: 'PKBarcodeFormatCode128', altText: '529.982.247-25' }),
@@ -52,6 +54,14 @@ describe('buildPassJson', () => {
     expect(addr.backFields.find((f) => f.key === 'back_address')!.dataDetectorTypes).toEqual([
       'PKDataDetectorTypeAddress',
     ]);
+  });
+
+  it('uses the English card type and accessible description on an English pass', () => {
+    const json = buildPassJson(toLayout(pixCard, createT('en'), 'https://x.test/'), SERIAL);
+    expect(json).toMatchObject({
+      description: 'Colinha Pix payment card',
+      eventTicket: { headerFields: [{ key: 'cardType', value: 'Pix' }] },
+    });
   });
 
   it('turns off data detectors on back fields only', () => {

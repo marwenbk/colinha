@@ -69,10 +69,13 @@ test.describe('desktop handoff', () => {
     await expect(
       page.getByRole('button', { name: pt['action.addToWallet'] }),
     ).toHaveCount(0);
-    await page.getByRole('button', { name: pt['guard.desktop'] }).click();
+    const continueButton = page.getByRole('button', { name: pt['guard.desktop'] });
+    await continueButton.focus();
+    await continueButton.press('Enter');
 
     const sheet = page.getByRole('dialog', { name: pt['guard.desktop'] });
     await expect(sheet).toContainText(pt['guard.desktopHint']);
+    await expect(page.getByRole('dialog', { name: pt['card.docs'] })).toHaveCount(0);
     const qr = sheet.getByTestId('handoff-qr');
     await expect(qr).toBeVisible();
     await page.waitForTimeout(600); // let the sheet finish sliding in
@@ -93,6 +96,9 @@ test.describe('desktop handoff', () => {
       cpf: '52998224725',
       name: 'Ana Souza',
     });
+    await page.keyboard.press('Escape');
+    await expect(sheet).toHaveCount(0);
+    await expect(continueButton).toBeFocused();
     expect(csp).toEqual([]);
   });
 });

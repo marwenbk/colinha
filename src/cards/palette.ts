@@ -2,7 +2,7 @@
 // Wallet's fallback behind it: each card type's own vivid colour, as dark as
 // the text band of the art (see bodyRgb in src/pass/art.ts). Labels are
 // light enough to read on any part of that band.
-import { bodyRgb, type Tone } from '../pass/art';
+import { bodyRgb, TEXT_MAX_L, type Tone } from '../pass/art';
 
 export function luminance([r, g, b]: readonly number[]): number {
   const f = (c: number) => {
@@ -19,12 +19,15 @@ export function contrast(a: readonly number[], b: readonly number[]): number {
 
 const rgb = (c: readonly number[]) => `rgb(${c[0]},${c[1]},${c[2]})`;
 
-/** White mixed into the background, from 70% up in 5% steps, until contrast >= 4.5. */
+/** Keep tinted labels readable both on the solid fallback and on the art. */
 function labelFor(bg: readonly number[]): number[] {
+  const maxBackgroundLuminance = Math.max(luminance(bg), TEXT_MAX_L);
   let p = 70;
   for (;;) {
     const mix = bg.map((c) => Math.round((255 * p + c * (100 - p)) / 100));
-    if (contrast(mix, bg) >= 4.5 || p >= 100) return mix;
+    if ((luminance(mix) + 0.05) / (maxBackgroundLuminance + 0.05) >= 4.5 || p >= 100) {
+      return mix;
+    }
     p += 5;
   }
 }

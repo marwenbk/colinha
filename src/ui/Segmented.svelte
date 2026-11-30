@@ -4,11 +4,13 @@
     value,
     onchange,
     label,
+    describedby,
   }: {
     options: readonly { id: string; label: string }[];
     value: string;
     onchange: (id: string) => void;
     label?: string;
+    describedby?: string;
   } = $props();
 
   let root: HTMLDivElement;
@@ -29,7 +31,7 @@
   }
 </script>
 
-<div class="segmented" role="radiogroup" aria-label={label} bind:this={root}>
+<div class="segmented" role="radiogroup" aria-label={label} aria-describedby={describedby} bind:this={root}>
   {#each options as o, i (o.id)}
     {@const on = o.id === value || (i === 0 && !options.some((x) => x.id === value))}
     <button

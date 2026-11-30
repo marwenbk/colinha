@@ -1,5 +1,6 @@
 <script lang="ts">
   import { t } from '../i18n/current';
+  import HandoffLink from './HandoffLink.svelte';
   import Qr from '../ui/Qr.svelte';
 
   let { link }: { link: string } = $props();
@@ -11,6 +12,7 @@
     <Qr text={link} label={t('guard.desktop')} />
   </div>
   <p>{t('guard.desktopHint')}</p>
+  <HandoffLink {link} />
 </div>
 
 <style>
@@ -34,5 +36,6 @@
     font: var(--t-footnote);
     color: var(--label-2);
     text-align: center;
+    margin: 0;
   }
 </style>

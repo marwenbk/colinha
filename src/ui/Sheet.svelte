@@ -2,6 +2,16 @@
   // Shared across sheets, so a confirmation over the Editor doesn't release the app early.
   let openSheets = 0;
   let openPageSheets = 0;
+  const mountedSheets: HTMLElement[] = [];
+
+  function updateSheetFocus() {
+    const active = mountedSheets.at(-1);
+    for (const sheet of mountedSheets) {
+      sheet.inert = sheet !== active;
+      if (sheet.inert) sheet.setAttribute('aria-hidden', 'true');
+      else sheet.removeAttribute('aria-hidden');
+    }
+  }
 
   function setBackground(kind: 'page' | 'floating', delta: 1 | -1) {
     openSheets = Math.max(0, openSheets + delta);
@@ -20,7 +30,7 @@
 </script>
 
 <script lang="ts">
-  import { untrack, type Snippet } from 'svelte';
+  import { tick, untrack, type Snippet } from 'svelte';
   import { t } from '../i18n/current';
   import { portal } from './css-vars';
   import GlassButton from './GlassButton.svelte';
@@ -31,6 +41,7 @@
     kind,
     onclose,
     children,
+    footer,
     title,
     label,
   }: {
@@ -38,6 +49,7 @@
     kind: 'page' | 'floating';
     onclose: () => void;
     children: Snippet;
+    footer?: Snippet;
     /** Centered header title (page sheets). */
     title?: string;
     /** Accessible name when there is no visible title. */
@@ -106,14 +118,24 @@
     shown = false;
     const back = opener;
     opener = null;
-    if (back && back.isConnected) back.focus();
+    void tick().then(() => {
+      if (back?.isConnected && !back.closest('[inert]')) back.focus();
+    });
   }
 
   /** Moves the sheet out of #app (so the page-sheet scale doesn't apply to it) and focuses it. */
   function mount(node: HTMLElement) {
     const moved = portal(node);
+    mountedSheets.push(node);
     node.querySelector<HTMLElement>('[role="dialog"]')?.focus();
-    return moved;
+    updateSheetFocus();
+    return {
+      destroy() {
+        mountedSheets.splice(mountedSheets.indexOf(node), 1);
+        updateSheetFocus();
+        moved.destroy();
+      },
+    };
   }
 
   function onkeydown(e: KeyboardEvent) {
@@ -124,7 +146,7 @@
       return;
     }
     if (e.key !== 'Tab' || !panel) return;
-    const items = [...panel.querySelectorAll<HTMLElement>(FOCUSABLE)];
+    const items = [...panel.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((item) => item.tabIndex >= 0);
     if (items.length === 0) {
       e.preventDefault();
       return;
@@ -202,9 +224,12 @@
           <h2 id={titleId} class="title">{title}</h2>
         {/if}
       </div>
-      <div class="content">
+      <div class="content" class:has-footer={footer}>
         {@render children()}
       </div>
+      {#if footer}
+        <footer>{@render footer()}</footer>
+      {/if}
     </div>
   </div>
 {/if}
@@ -328,8 +353,13 @@
     padding-bottom: calc(env(safe-area-inset-bottom) + var(--s-4));
   }
 
+  .content.has-footer,
   .floating .content {
     padding-bottom: var(--s-4);
+  }
+
+  footer {
+    flex: none;
   }
 
   @keyframes sheet-in {

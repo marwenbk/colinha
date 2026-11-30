@@ -43,6 +43,7 @@ export function buildPassJson(layout: PassLayout, serial: string): Record<string
     foregroundColor: layout.colors.fg,
     labelColor: layout.colors.label,
     eventTicket: {
+      headerFields: [{ key: 'cardType', value: layout.cardLabel }],
       primaryFields: front(layout.primary),
       secondaryFields: front(layout.secondary),
       auxiliaryFields: front(layout.auxiliary),

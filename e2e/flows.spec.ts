@@ -39,7 +39,9 @@ async function fillDocs(
 ) {
   await page.getByLabel(pt['field.cpf'], { exact: true }).fill('52998224725');
   await page.getByLabel(pt['field.name'], { exact: true }).fill(name);
-  await page.getByLabel(pt['field.rnm'], { exact: true }).fill('v123456-7');
+  const rnm = page.getByLabel(pt['field.rnm'], { exact: true });
+  if (!(await rnm.isVisible())) await page.getByText(pt['editor.otherDocuments'], { exact: true }).click();
+  await rnm.fill('v123456-7');
 }
 
 test('creates a Docs card: the pass unzips, has the CPF and its signature verifies', async ({
@@ -97,6 +99,23 @@ test('privacy: only same-origin requests, and the only POST is /api/sign with 32
     expect(`${r.method()} ${new URL(r.url()).pathname}`).toBe('POST /api/sign');
     expect(r.postDataBuffer()?.length).toBe(32);
   }
+});
+
+test('the Wallet form puts fields first and focuses the invalid input with a persistent description', async ({ page }) => {
+  await page.goto('/pt/?card=docs');
+  const editor = page.getByRole('dialog', { name: pt['card.docs'] });
+  const cpf = editor.getByLabel(pt['field.cpf'], { exact: true });
+  const preview = editor.getByRole('heading', { name: pt['editor.preview'] });
+  expect(await cpf.boundingBox()).not.toBeNull();
+  expect((await cpf.boundingBox())!.y).toBeLessThan((await preview.boundingBox())!.y);
+  await cpf.focus();
+  await cpf.press('Enter');
+  await expect(cpf).toBeFocused();
+  await expect(cpf).toHaveAttribute('aria-invalid', 'true');
+  await expect(cpf).toHaveAccessibleDescription(pt['error.required']);
+  await cpf.fill('52998224725');
+  await expect(cpf).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(editor.getByRole('status')).toHaveText(pt['editor.walletNext']);
 });
 
 test('a public invitation opens a blank editor and attributes only its initial signature', async ({ page }) => {
@@ -289,7 +308,7 @@ test.describe('sign errors', () => {
   // page.route can't see requests that pass through the pass worker.
   test.use({ serviceWorkers: 'block' });
 
-  test('sign errors show a toast and keep the fields; a retry succeeds', async ({
+  test('sign errors stay visible and keep the fields for retry', async ({
     page,
   }) => {
     await page.goto('/');

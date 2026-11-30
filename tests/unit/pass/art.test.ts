@@ -1,6 +1,6 @@
 import { unzlibSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
-import { contrast } from '../../../src/cards/palette';
+import { contrast, passColors } from '../../../src/cards/palette';
 import { PALETTES, renderArt, seedOf, shade, type Tone } from '../../../src/pass/art';
 import { encodePng } from '../../../src/pass/png';
 import { backgroundImages } from '../../../src/pass/background';
@@ -10,16 +10,19 @@ const WHITE = [255, 255, 255];
 describe('card art', () => {
   const TONES = Object.keys(PALETTES) as Tone[];
 
-  it('keeps white text readable across the band where Wallet draws the fields', () => {
-    for (const tone of TONES)
+  it('keeps text and labels readable over the header and field area', () => {
+    for (const tone of TONES) {
+      const label = passColors(tone).label.match(/\d+/g)!.map(Number);
       for (let n = 0; n < 40; n++) {
         const seed = n * 7919 + 1;
         for (let i = 0; i <= 20; i++)
-          for (let j = 0; j <= 10; j++) {
-            const c = shade(i / 20, 0.18 + (j / 10) * 0.44, seed, tone);
+          for (let j = 0; j <= 15; j++) {
+            const c = shade(i / 20, (j / 15) * 0.62, seed, tone);
             expect(contrast(c, WHITE)).toBeGreaterThanOrEqual(4.5);
+            expect(contrast(c, label)).toBeGreaterThanOrEqual(4.5);
           }
       }
+    }
   });
 
   it('gives each card type its own palette', () => {

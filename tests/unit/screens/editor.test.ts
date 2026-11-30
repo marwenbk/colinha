@@ -3,13 +3,6 @@ import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Card } from '../../../src/cards/types';
 
-// jsdom has no ResizeObserver (Svelte's bind:offsetHeight uses it).
-globalThis.ResizeObserver ??= class {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-} as unknown as typeof ResizeObserver;
-
 // The build stays pending until the test resolves it.
 let resolveBuild: (b: Blob) => void = () => {};
 vi.mock('../../../src/pass/pkpass', () => ({
@@ -29,7 +22,7 @@ const card: Card = {
   cpf: '52998224725', name: 'Ana Souza', rg: '', rnm: '', passport: '', barcode: true,
 };
 const env = { platform: 'ios' as const, inApp: null };
-const badge = () => screen.getByRole('button', { name: 'Add to wallet' });
+const badge = () => screen.getByRole('button', { name: 'Add to Apple Wallet' });
 const settle = async () => {
   for (let i = 0; i < 10; i++) await Promise.resolve();
 };
@@ -91,11 +84,13 @@ describe('Editor lifecycle', () => {
     expect(document.querySelectorAll('[role="dialog"]')).toHaveLength(0);
   });
 
-  it('keeps focused rows clear of the Add bar (scroll-padding-bottom on the scroller)', () => {
+  it('keeps the Wallet button outside the form scroll area while submitting the form', () => {
     render(Editor, { card, env, open: true, onclose: () => {} });
     flushSync();
-    const scroller = document.querySelector<HTMLElement>('.editor')!.parentElement!;
-    expect(scroller.style.getPropertyValue('scroll-padding-bottom')).toMatch(/^\d+px$/);
+    const form = document.querySelector<HTMLFormElement>('.editor')!;
+    const action = badge() as HTMLButtonElement;
+    expect(form.parentElement!.contains(action)).toBe(false);
+    expect(action.form).toBe(form);
   });
 
   it('closes after a normal delivery', async () => {

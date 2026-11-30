@@ -81,7 +81,7 @@ It uses your Wrangler login (`pnpm wrangler login`) and prints passes signed (to
 
 ## Before launch
 
-- The wallet glyph in `src/ui/icons/WalletIcon.svelte` is drawn for Colinha, not Apple's icon, and the Editor's button reads "Add to wallet" instead of Apple's official "Add to Apple Wallet" badge, which Apple's guidelines ask websites to use. Check this against Apple's guidelines.
+- The Editor uses a Colinha-styled text button. Apple provides localized official badge artwork under its [Wallet marketing artwork license](https://developer.apple.com/wallet/add-to-apple-wallet-guidelines/).
 - Running your own copy: set `SITE_ORIGIN`, `PASS_TYPE_ID`, `TEAM_ID` and `GITHUB_URL` in `src/config.ts` and the domain in `wrangler.jsonc` to your own, and register your own Pass Type ID with Apple.
 
 Launch checks:

@@ -8,10 +8,10 @@
   // The front of the pass as Wallet draws an event ticket, at Wallet's
   // proportions: a fixed-size card with the notch at the top; the card's
   // gradient (the background image) behind everything; the header row with
-  // the flag (Wallet's logo text); the primary field; the secondary and
+  // the issuer and card type; the primary field; the secondary and
   // auxiliary rows; the barcode pinned to the bottom. Sizes are in container
   // units, so a smaller preview stays true to scale. A `sample` card
-  // (Home's example, nothing saved yet) shows its values a little faded.
+  // (Home's example, nothing saved yet) softens its barcode caption.
   let { layout, sample = false }: { layout: PassLayout; sample?: boolean } = $props();
 
   const vars = $derived({
@@ -30,8 +30,9 @@
   <div class="pass" class:sample use:cssVars={vars}>
     <span class="art"><PassArt seed={layout.art} tone={layout.tone} /></span>
 
-    <div class="header">
-      <span class="logo" aria-hidden="true">{layout.logoText}</span>
+    <div class="header" aria-hidden="true">
+      <span class="logo">{layout.logoText}</span>
+      <span class="card-type">{layout.cardLabel}</span>
     </div>
 
     {#if primary}
@@ -111,18 +112,28 @@
     z-index: -1;
   }
 
-  /* Header row: 50pt tall, the logo text 17pt. */
+  /* Keep the issuer and card type to either side of the notch. */
   .header {
     display: flex;
     align-items: center;
+    justify-content: space-between;
+    gap: 6cqw;
     flex: none;
     height: 15.6cqw;
     padding: 0 3.75cqw;
   }
 
   .logo {
-    font-size: 6.25cqw;
-    line-height: 1;
+    font-size: 5.4cqw;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  .card-type {
+    font-size: 4.4cqw;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: end;
   }
 
   /* Primary field: its label, then the value at ~32pt. */
@@ -201,8 +212,6 @@
     overflow-wrap: anywhere;
   }
 
-  /* Example values read as examples: a little fainter than real ones. */
-  .sample .value,
   .sample .alt {
     opacity: 0.7;
   }

@@ -1,4 +1,5 @@
 import type { T } from '../i18n';
+import { ORG_NAME } from '../config';
 import { formatCep } from '../lib/br/cep';
 import { formatCnpj } from '../lib/br/cnpj';
 import { formatCpf } from '../lib/br/cpf';
@@ -14,9 +15,19 @@ export const f = (key: string, label: string, value: string): PassField => ({ ke
 const back = (key: string, label: string, value: string): PassField => ({
   key: `back_${key}`, label, value, detect: false,
 });
-/** The flag is the system emoji, so Wallet draws it as iOS does; we never redraw it. */
-export const FLAG = '\u{1F1E7}\u{1F1F7}';
 export const present = (fields: PassField[]) => fields.filter((x) => x.value !== '');
+
+/** Shared by the previews and the signed pass, including for partial cards. */
+export function passPresentation(card: Card, t: T) {
+  return {
+    description: t(`pass.description.${card.type}`),
+    cardLabel: t(`card.${card.type}`),
+    logoText: ORG_NAME,
+    colors: passColors(card.type),
+    art: seedOf(card.id),
+    tone: card.type,
+  };
+}
 
 function formatPixKey(type: PixKeyType, v: string): string {
   switch (type) {
@@ -102,16 +113,12 @@ export function toLayout(card: Card, t: T, editUrl: string): PassLayout {
   const body =
     card.type === 'docs' ? docs(card, t) : card.type === 'address' ? address(card, t) : pix(card, t);
   return {
-    description: t(`card.${card.type}`),
-    logoText: FLAG,
+    ...passPresentation(card, t),
     ...body,
     back: [
       ...body.back,
       { key: 'edit', label: '', value: '', link: { href: editUrl, text: t('pass.edit') } },
       { key: 'disclaimer', label: '', value: t('pass.disclaimer'), detect: false as const },
     ],
-    colors: passColors(card.type),
-    art: seedOf(card.id),
-    tone: card.type,
   };
 }

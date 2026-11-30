@@ -77,14 +77,12 @@ describe('Toast', () => {
 });
 
 describe('WalletButton', () => {
-  it('marks the button busy and ignores taps while busy', async () => {
-    const onclick = vi.fn();
-    render(WalletButton, { busy: true, onclick });
-    const button = screen.getByRole('button', { name: 'Add to wallet' });
-    expect(button.getAttribute('aria-busy')).toBe('true');
-    expect(screen.getByRole('progressbar').hasAttribute('aria-label')).toBe(false);
-    await fireEvent.click(button);
-    expect(onclick).not.toHaveBeenCalled();
+  it('keeps the Wallet name and exposes the preparing state without a duplicate progress control', () => {
+    render(WalletButton, { busy: true });
+    const button = screen.getByRole('button', { name: 'Add to Apple Wallet' });
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    expect(button.textContent).toContain('Preparing your card');
+    expect(screen.queryByRole('progressbar')).toBeNull();
   });
 });
 
@@ -107,8 +105,9 @@ describe('Segmented', () => {
 
 describe('PassCard', () => {
   const layout: PassLayout = {
-    description: 'Documents',
-    logoText: '🇧🇷',
+    description: 'Colinha identity card with CPF',
+    cardLabel: 'Documents',
+    logoText: 'Colinha',
     tone: 'docs',
     primary: [{ key: 'cpf', label: 'CPF', value: '529.982.247-25' }],
     secondary: [{ key: 'name', label: 'Name', value: 'Ana Souza' }],
@@ -128,9 +127,10 @@ describe('PassCard', () => {
     expect(screen.getByText('Ana Souza')).toBeTruthy();
   });
 
-  it('shows the flag, the gradient behind the whole card, the number, and no title', () => {
+  it('shows the wordmark, card type, full-card art, and number', () => {
     const { container } = render(PassCard, { layout });
-    expect(screen.queryByText('Documents')).toBeNull();
+    expect(screen.getByText('Colinha')).toBeTruthy();
+    expect(screen.getByText('Documents')).toBeTruthy();
     expect(container.querySelector('.pass > .art canvas')).toBeTruthy();
     expect(container.querySelector('.primary')!.textContent).toContain('529.982.247-25');
   });

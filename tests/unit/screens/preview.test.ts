@@ -1,12 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { SITE_ORIGIN } from '../../../src/config';
+import { newCard } from '../../../src/cards/templates';
+import { ORG_NAME, SITE_ORIGIN } from '../../../src/config';
 import { createT } from '../../../src/i18n';
-import { sampleLayout } from '../../../src/screens/preview';
+import { previewLayout, sampleLayout } from '../../../src/screens/preview';
 
 const t = createT('pt');
 const values = (fs: { value: string }[]) => fs.map((f) => f.value);
 
 describe('Home example cards', () => {
+  it('matches the issuer and card type of the editor preview', () => {
+    const title = { logoText: ORG_NAME, cardLabel: 'Pix' };
+    expect(sampleLayout('pix', t)).toMatchObject(title);
+    expect(previewLayout(newCard('pix'), t)).toMatchObject(title);
+  });
+
   it('CPF: every field, with zero-filled ID numbers, and the barcode', () => {
     const l = sampleLayout('docs', t);
     expect(values(l.primary)).toEqual(['000.000.000-00']);

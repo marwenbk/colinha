@@ -14,7 +14,6 @@
   import { encodeEditLink } from '../state/edit-link';
   import PassCard from '../ui/PassCard.svelte';
   import Sheet from '../ui/Sheet.svelte';
-  import Toast from '../ui/Toast.svelte';
   import AddBar from './AddBar.svelte';
   import ConfirmSheet from './ConfirmSheet.svelte';
   import EditorFields from './EditorFields.svelte';
@@ -30,18 +29,10 @@
   let draft = $state<Card>(untrack(() => $state.snapshot(card) as Card));
   let invalid = $state<string | null>(null);
   let busy = $state(false);
-  let pocket = $state(false);
   let confirming = $state(false);
-  let toast = $state({ n: 0, message: '' });
-  let body = $state<HTMLDivElement>();
-  let barHeight = $state(0);
-
-  // The sheet's scroll container: a focused row (e.g. an invalid `uf`) must never
-  // land behind the sticky Add bar. CSSOM, which the CSP allows.
-  $effect(() => {
-    const scroller = body?.parentElement;
-    scroller?.style.setProperty('scroll-padding-bottom', `${barHeight + 16}px`);
-  });
+  let signError = $state<MessageKey | null>(null);
+  let body = $state<HTMLFormElement>();
+  const formId = $props.id();
 
   const layout = $derived(previewLayout(draft, t));
   const saved = $derived(cards.list.some((c) => c.id === draft.id));
@@ -65,10 +56,6 @@
   /** The person closed the sheet (or it was unmounted) while the pass was being built. */
   const abandoned = () => destroyed || !open;
 
-  function say(key: MessageKey) {
-    toast = { n: toast.n + 1, message: t(key) };
-  }
-
   function patch(p: Record<string, unknown>) {
     Object.assign(draft, p);
     if (invalid !== null && invalid in p) invalid = null;
@@ -76,19 +63,18 @@
 
   function errorFor(field: string): MessageKey | null {
     const rec = draft as unknown as Record<string, string>;
+    if (rec[field]?.trim() === '') return 'error.required';
     if (field === 'cpf') return 'error.cpf';
     if (field === 'cep') return 'error.cep';
     if (draft.type === 'pix') {
-      if (field === 'key') return detectPixKey(draft.key).length > 1 ? null : 'error.pixKey';
-      if (rec[field] !== '') return 'error.latin';
+      if (field === 'key') return detectPixKey(draft.key).length > 1 ? 'error.pixType' : 'error.pixKey';
+      return 'error.latin';
     }
     return null;
   }
 
   async function markInvalid(field: string) {
     invalid = field;
-    const msg = errorFor(field);
-    if (msg) say(msg);
     await tick();
     const ambiguous = field === 'key' && draft.type === 'pix' && detectPixKey(draft.key).length > 1;
     const target = ambiguous
@@ -102,13 +88,13 @@
     return 'error.server';
   }
 
-  async function add() {
-    if (busy) return;
+  async function add(event: SubmitEvent) {
+    event.preventDefault();
+    if (busy || env.platform !== 'ios' || env.inApp) return;
     const bad = firstInvalid(draft);
     if (bad !== null) return markInvalid(bad);
-    if (env.platform !== 'ios' || env.inApp) return; // the bar shows the guard instead
+    signError = null;
     busy = true;
-    pocket = true; // runs alongside the build, only in answer to the tap
     const next = { ...($state.snapshot(draft) as Card), updatedAt: Date.now() };
     try {
       const blob = await buildPkpass(next, t, location.origin, { source });
@@ -117,9 +103,8 @@
       await deliverPass(blob);
     } catch (e) {
       if (destroyed) return;
-      pocket = false;
       busy = false;
-      say(errorKey(e));
+      signError = errorKey(e);
       return;
     }
     if (!abandoned()) closeAfterDelivery();
@@ -156,21 +141,26 @@
 </script>
 
 <Sheet {open} kind="page" title={t(`card.${draft.type}`)} {onclose}>
-  <div class="editor" bind:this={body}>
-    <div class="live" class:pocket>
-      <PassCard {layout} />
-    </div>
+  {#snippet footer()}
+    <AddBar {env} {busy} {link} error={signError} form={formId} />
+  {/snippet}
+  <form id={formId} class="editor" bind:this={body} onsubmit={add} novalidate>
+    <h3>{t('editor.details')}</h3>
+    <EditorFields card={draft} {invalid} error={invalid ? errorFor(invalid) : null} onpatch={patch} />
 
-    <EditorFields card={draft} {invalid} onpatch={patch} />
+    <section class="preview">
+      <h3>{t('editor.preview')}</h3>
+      <div class="live" aria-hidden="true">
+        <PassCard {layout} />
+      </div>
+    </section>
 
     {#if saved && !busy}
       <button type="button" class="delete" onclick={() => (confirming = true)}>
         {t('action.delete')}
       </button>
     {/if}
-
-    <AddBar {env} {busy} {link} bind:height={barHeight} onadd={add} oncopied={() => say('guard.copied')} />
-  </div>
+  </form>
 </Sheet>
 
 <ConfirmSheet
@@ -180,9 +170,6 @@
   onconfirm={remove}
   onclose={() => (confirming = false)} />
 
-{#key toast.n}
-  <Toast message={toast.message} />
-{/key}
 
 <style>
   .editor {
@@ -191,23 +178,19 @@
     min-height: 100%;
   }
 
-  .editor > :global(.group) {
+  .editor > h3,
+  .preview h3 {
+    margin: var(--s-2) var(--margin) var(--s-2);
+    font: var(--t-headline);
+  }
+
+  .preview {
     margin-top: var(--s-6);
   }
 
-  /* The live pass at Wallet's proportions, a little smaller than full width. */
   .live {
-    width: min(78%, 300px);
-    margin: var(--s-2) auto 0;
-    transition:
-      transform var(--dur-pocket) var(--ease-sheet),
-      opacity var(--dur-pocket) var(--ease-sheet);
-  }
-
-  /* The pocket drop: the live pass slides down into the badge. */
-  .live.pocket {
-    transform: translateY(60vh) scale(0.5);
-    opacity: 0;
+    width: min(84%, 300px);
+    margin: var(--s-3) auto 0;
   }
 
   .delete {
@@ -222,17 +205,4 @@
     color: var(--danger);
   }
 
-  .editor > :global(.bar) {
-    margin-top: auto;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .live {
-      transition: opacity var(--dur-pocket) linear;
-    }
-
-    .live.pocket {
-      transform: none;
-    }
-  }
 </style>

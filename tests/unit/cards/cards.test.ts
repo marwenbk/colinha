@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createT } from '../../../src/i18n';
 import { toLayout } from '../../../src/cards/layout';
+import { ORG_NAME } from '../../../src/config';
 import { contrast, passColors } from '../../../src/cards/palette';
 import { FIELDS, firstInvalid, newCard } from '../../../src/cards/templates';
 import type { AddressCard, Card, DocsCard, PixCard } from '../../../src/cards/types';
@@ -37,8 +38,9 @@ describe('docs layout', () => {
       { format: 'PKBarcodeFormatCode128', message: '52998224725', altText: '529.982.247-25' },
       { format: 'PKBarcodeFormatQR', message: '52998224725', altText: '529.982.247-25' },
     ]);
-    expect(l.description).toBe('Documentos');
-    expect(l.logoText).toBe('\u{1F1E7}\u{1F1F7}');
+    expect(l.description).toBe(t('pass.description.docs'));
+    expect(l.cardLabel).toBe('Documentos');
+    expect(l.logoText).toBe(ORG_NAME);
     expect(l.colors.fg).toBe('rgb(255,255,255)');
   });
   it('skips empty aux fields and barcode off', () => {

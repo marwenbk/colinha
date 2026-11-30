@@ -2,14 +2,25 @@
   import { tick } from 'svelte';
   import { FIELDS, firstInvalid, newCard } from '../cards/templates';
   import { SITE_ORIGIN } from '../config';
+  import { detectEnv } from '../env/detect';
   import { pt } from '../i18n/pt';
   import { buildPixPayload } from '../lib/pix/brcode';
   import { detectPixKey, type PixKeyType } from '../lib/pix/key';
   import { encodeEditLink } from '../state/edit-link';
+  import Smartphone from '../ui/icons/Smartphone.svelte';
   import Qr from '../ui/Qr.svelte';
 
   const [keyField, nameField, cityField] = FIELDS.pix;
   const domain = new URL(SITE_ORIGIN).hostname;
+  const env = detectEnv(navigator.userAgent, navigator.maxTouchPoints);
+  const onIPhone = env.platform === 'ios';
+  const walletHint = onIPhone
+    ? env.inApp
+      ? 'Seu cartão abre preenchido. Para adicioná-lo à Carteira, continue no Safari.'
+      : 'Abra o cartão Pix já preenchido e toque em Adicionar à Carteira da Apple.'
+    : env.platform === 'android'
+      ? 'Para salvar o cartão, escaneie o QR com a câmera de um iPhone.'
+      : 'Escaneie o QR com a câmera do iPhone para abrir o cartão já preenchido.';
 
   let key = $state('');
   let name = $state('');
@@ -25,6 +36,8 @@
   let form: HTMLFormElement;
   let resultHeading: HTMLHeadingElement | undefined = $state();
   let copyInput: HTMLTextAreaElement | undefined = $state();
+  let handoffDialog: HTMLDialogElement | undefined = $state();
+  let handoffOpen = $state(false);
 
   const candidates = $derived(detectPixKey(key));
   const invalidMessage = $derived(
@@ -97,6 +110,12 @@
       copyInput?.focus();
       copyInput?.select();
     }
+  }
+
+  function openHandoff() {
+    if (!handoffDialog) return;
+    handoffDialog.showModal();
+    handoffOpen = true;
   }
 </script>
 
@@ -192,7 +211,12 @@
       {result ? 'Sua placa está pronta' : 'Prévia da placa'}
     </h2>
     {#if result}
-      <article class="pix-sign" aria-label="Placa Pix para imprimir">
+      {@const prepared = result}
+      <article
+        class="pix-sign"
+        class:handoff-active={handoffOpen}
+        aria-label="Placa Pix para imprimir"
+      >
         <p class="sign-title">Pague com Pix</p>
         <div class="qr-frame">
           <Qr text={result.payload} label="QR Code para pagamento via Pix" />
@@ -209,7 +233,7 @@
         <button
           class="action secondary"
           type="button"
-          onclick={() => copyPayload(result!.payload)}
+          onclick={() => copyPayload(prepared.payload)}
         >
           Copiar Pix copia e cola
         </button>
@@ -225,10 +249,64 @@
               value={result.payload}></textarea>
           </div>
         {/if}
-        <a class="wallet-link" href={result.walletUrl}
-          >Levar para a Carteira do iPhone</a
-        >
       </div>
+      <section
+        class="wallet-panel screen-only"
+        aria-labelledby="wallet-heading"
+      >
+        <div class="wallet-heading">
+          <Smartphone size={22} />
+          <h3 id="wallet-heading">Apple Wallet</h3>
+        </div>
+        <p id="wallet-hint">{walletHint}</p>
+        {#if onIPhone}
+          <a
+            class="action secondary wallet-action"
+            href={prepared.walletUrl}
+            aria-describedby="wallet-hint"
+          >
+            Levar para a Carteira do iPhone
+          </a>
+        {:else}
+          <button
+            class="action secondary wallet-action"
+            type="button"
+            aria-haspopup="dialog"
+            aria-describedby="wallet-hint"
+            onclick={openHandoff}
+          >
+            Mostrar QR para o iPhone
+          </button>
+          <dialog
+            class="handoff-dialog screen-only"
+            aria-labelledby="handoff-title"
+            aria-describedby="handoff-instructions"
+            bind:this={handoffDialog}
+            onclose={() => (handoffOpen = false)}
+          >
+            <h3 id="handoff-title">Continue no iPhone</h3>
+            <p id="handoff-instructions">
+              Aponte a câmera do seu iPhone para o QR. Abra o link e toque em
+              Adicionar à Carteira da Apple.
+            </p>
+            {#if handoffOpen}
+              <div class="handoff-qr">
+                <Qr
+                  text={prepared.walletUrl}
+                  label="QR para abrir o cartão Pix no iPhone"
+                />
+              </div>
+            {/if}
+            <button
+              class="action secondary"
+              type="button"
+              onclick={() => handoffDialog?.close()}
+            >
+              Fechar
+            </button>
+          </dialog>
+        {/if}
+      </section>
     {:else}
       <div class="empty-preview screen-only">
         <p>Gere o QR Code para visualizar sua placa em A4.</p>

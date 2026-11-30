@@ -279,11 +279,73 @@ h1 {
   margin: 0;
 }
 
-.wallet-link {
+.wallet-panel {
+  margin-top: var(--s-6);
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--stroke);
+}
+
+.wallet-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.wallet-heading svg {
+  flex: none;
+  color: var(--accent);
+}
+
+.wallet-heading h3,
+.handoff-dialog h3 {
+  margin: 0;
+  font: var(--t-headline);
+}
+
+.wallet-panel > p,
+.handoff-dialog p {
+  margin: var(--s-2) 0 var(--s-3);
+  color: var(--quiet);
+}
+
+.wallet-action {
   display: grid;
-  min-height: var(--target);
   place-items: center;
   text-align: center;
+  text-decoration: none;
+}
+
+.handoff-dialog {
+  width: min(100% - 2 * var(--margin), 370px);
+  max-height: calc(100% - 2 * var(--margin));
+  padding: var(--s-6);
+  border: 1px solid var(--stroke);
+  border-radius: var(--r-page);
+  background: var(--surface);
+  color: var(--label);
+  text-align: center;
+}
+
+.handoff-dialog::backdrop {
+  background: rgb(0 0 0 / 0.55);
+}
+
+.handoff-qr {
+  width: min(100%, 260px);
+  margin: var(--s-4) auto;
+  overflow: hidden;
+  border-radius: var(--r-card);
+  background: #fff;
+}
+
+.handoff-qr .qr {
+  padding: 10%;
+}
+
+@media screen {
+  .handoff-active .qr-frame {
+    visibility: hidden;
+  }
 }
 
 .answers {
@@ -331,7 +393,8 @@ h1 {
     background: #fff;
   }
 
-  .screen-only {
+  .screen-only,
+  .handoff-dialog::backdrop {
     display: none !important;
   }
 

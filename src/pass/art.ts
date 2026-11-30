@@ -6,10 +6,9 @@
 //
 // The art is the pass's background image (Wallet's event ticket style), so
 // the gradient covers the whole pass in Wallet too. Wallet draws the fields
-// across the middle of the pass; there, contrast is done by tone mapping,
-// not by dimming everything: each pixel's light is lowered in linear space,
-// hue and saturation kept, until white text on it reaches 4.5:1. The top
-// and bottom stay bright, and the warm light sits at the bottom.
+// across the top and middle of the pass. Tone mapping lowers each pixel's
+// light in linear space there, keeping hue and saturation until white text
+// on it reaches 4.5:1. The warm light sits below the text band.
 
 /** Wallet's background image size for event tickets, in points. */
 export const BG_W = 180;
@@ -139,15 +138,6 @@ const paramsOf = (seed: number) => {
 };
 
 /**
- * How much of white text's contrast this point must guarantee (0..1): the
- * band across the card where Wallet draws the primary, secondary and
- * auxiliary fields, under the header row and above the barcode.
- */
-export function textWeight(_u: number, v: number): number {
-  return smooth(0.0, 0.18, v) * (1 - smooth(0.62, 0.88, v));
-}
-
-/**
  * The colour at (u, v) of the card art, both in 0..1 with v = 0 at the top.
  * Pure, so the canvas, the PNG and the tests all see the same pixels.
  */
@@ -175,11 +165,10 @@ export function shade(u: number, v: number, seed: number, tone: Tone = 'docs'): 
   const light = 0.8 + 0.2 * Math.cos(fold) + 0.3 * crest;
   c = [c[0] * light, c[1] * light, c[2] * light];
 
-  // Contrast, in two soft steps so no edge shows: first a gentle shade over
-  // the text band (light falls off toward the middle of the card), then a
-  // tone map that caps what is still too bright there.
-  const w = textWeight(u, v);
-  const shadeK = 1 - 0.35 * w;
+  // Keep the whole text area, including the issuer and type at the top, below
+  // the luminance limit. Let the shade build into the middle of the artwork.
+  const w = 1 - smooth(0.62, 0.88, v);
+  const shadeK = 1 - 0.35 * w * smooth(0.0, 0.18, v);
   c = [c[0] * shadeK, c[1] * shadeK, c[2] * shadeK];
   c = fitLuminance(c, TEXT_MAX_L + (1 - w) * (1 - w) * (1 - TEXT_MAX_L));
 

@@ -10,6 +10,8 @@
     onchange,
     autocomplete,
     invalid = false,
+    error,
+    required = false,
     placeholder = '',
   }: {
     label: string;
@@ -19,6 +21,8 @@
     onchange: (value: string) => void;
     autocomplete?: FullAutoFill;
     invalid?: boolean;
+    error?: string;
+    required?: boolean;
     placeholder?: string;
   } = $props();
 
@@ -33,6 +37,8 @@
       {name}
       {value}
       {autocomplete}
+      {required}
+      aria-describedby={error ? `${id}-error` : undefined}
       aria-invalid={invalid ? 'true' : undefined}
       onchange={(e) => onchange((e.currentTarget as HTMLSelectElement).value)}>
       <option value="" disabled>{placeholder}</option>
@@ -42,12 +48,18 @@
     </select>
     <span class="chevron"><ChevronDown size={16} /></span>
   </span>
+  {#if error}<p id={`${id}-error`} class="error">{error}</p>{/if}
 </div>
 
 <style>
+  .select-row {
+    display: grid;
+    grid-template-columns: minmax(0, 7rem) minmax(0, 1fr);
+    column-gap: var(--s-3);
+    row-gap: 0;
+  }
+
   label {
-    flex: none;
-    min-width: 96px;
     font: var(--t-body);
   }
 
@@ -66,7 +78,7 @@
     background: transparent;
     font: var(--t-body);
     color: var(--label);
-    text-align: end;
+    min-width: 0;
     appearance: none;
     -webkit-appearance: none;
   }
@@ -79,8 +91,27 @@
     box-shadow: inset 0 0 0 2px var(--label);
   }
 
-  select[aria-invalid='true'] {
+  .error {
+    grid-column: 2;
+    margin: 0 0 var(--s-2);
     color: var(--danger);
+    font: var(--t-footnote);
+  }
+
+  @media (max-width: 480px) {
+    .select-row {
+      grid-template-columns: minmax(0, 1fr);
+      padding-top: var(--s-2);
+    }
+
+    label {
+      font: var(--t-footnote);
+      font-weight: 650;
+    }
+
+    .error {
+      grid-column: 1;
+    }
   }
 
   .chevron {

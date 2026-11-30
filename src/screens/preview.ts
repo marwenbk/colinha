@@ -1,7 +1,5 @@
 // The front of a pass as the Editor and Home show it, for complete and partial cards.
-import { f, FLAG, present, toLayout } from '../cards/layout';
-import { passColors } from '../cards/palette';
-import { seedOf } from '../pass/art';
+import { f, passPresentation, present, toLayout } from '../cards/layout';
 import { FIELDS, firstInvalid, newCard } from '../cards/templates';
 import type { Card, CardType, PassLayout } from '../cards/types';
 import type { T } from '../i18n';
@@ -21,12 +19,8 @@ const HINT = { cpf: '000.000.000-00', cep: '00000-000' } as const;
 export function previewLayout(card: Card, t: T): PassLayout {
   if (firstInvalid(card) === null) return toLayout(card, t, '');
   const base = {
-    description: t(`card.${card.type}`),
-    logoText: FLAG,
+    ...passPresentation(card, t),
     back: [],
-    colors: passColors(card.type),
-    art: seedOf(card.id),
-    tone: card.type,
   };
   if (card.type === 'docs') {
     return {

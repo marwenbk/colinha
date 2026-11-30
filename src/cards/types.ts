@@ -46,8 +46,10 @@ export interface PassField {
   link?: { href: string; text: string };
 }
 export interface PassLayout {
+  /** Localized description for VoiceOver, without personal values. */
   description: string;
-  /** Shown top left in Wallet: the Brazilian flag emoji, drawn by the system. */
+  /** Short card type shown in Wallet even when collapsed. */
+  cardLabel: string;
   logoText: string;
   primary: PassField[];
   secondary: PassField[];

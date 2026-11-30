@@ -6,9 +6,11 @@
   --bg: #f2f2f7;
   --surface: #ffffff;
   --label: #000000;
-  --label-2: rgb(60 60 67 / 0.6);
+  --label-2: #4f525c;
   --separator: rgb(60 60 67 / 0.29);
-  --danger: #ff3b30;
+  --danger: #a62020;
+  --wallet-bg: #075642;
+  --wallet-fg: #ffffff;
   --ok: #34c759;
 
   /* Glass */
@@ -61,9 +63,11 @@
     --bg: #000000;
     --surface: #1c1c1e;
     --label: #ffffff;
-    --label-2: rgb(235 235 245 / 0.6);
+    --label-2: #bebfc8;
     --separator: rgb(84 84 88 / 0.65);
-    --danger: #ff453a;
+    --danger: #ff8b82;
+    --wallet-bg: #75e1b9;
+    --wallet-fg: #09291e;
     --ok: #30d158;
     --glass-edge: rgb(255 255 255 / 0.14);
     --card-edge: var(--glass-edge);

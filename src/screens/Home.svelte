@@ -5,6 +5,7 @@
   import { locale, t } from '../i18n/current';
   import Lock from '../ui/icons/Lock.svelte';
   import PassCard from '../ui/PassCard.svelte';
+  import Segmented from '../ui/Segmented.svelte';
   import Toast from '../ui/Toast.svelte';
   import { previewLayout, sampleLayout } from './preview';
 
@@ -29,6 +30,10 @@
     docs: sampleLayout('docs', t),
     address: sampleLayout('address', t),
   };
+  const types = (['docs', 'pix', 'address'] as const).map((type) => ({
+    id: type,
+    label: t(`card.${type}`),
+  }));
   const newest = (type: CardType) =>
     list.filter((c) => c.type === type).sort((a, b) => b.updatedAt - a.updatedAt)[0];
 
@@ -50,6 +55,7 @@
 
   let scroller: HTMLDivElement | undefined = $state();
   let active = $state(1);
+  const selected = $derived(slides[active] ?? slides[1]);
   let sharing = $state(false);
   let shareFeedback = $state('');
 
@@ -88,6 +94,12 @@
     else oncreate(s.type);
   }
 
+  function selectType(type: string) {
+    if (selected.type === type) return;
+    const index = slides.findIndex((s) => s.type === type);
+    if (index >= 0) goTo(index, false);
+  }
+
   /** The middle card opens; a card peeking at the side slides to the middle first. */
   function tapCard(i: number) {
     if (i === active) open(slides[i]);
@@ -95,7 +107,7 @@
   }
 
   async function share() {
-    const type = slides[active]?.type ?? 'docs';
+    const type = selected.type;
     // Build an invitation to a blank template from public values only.
     const url = `${SITE_ORIGIN}/${locale()}/?card=${type}&via=share`;
     shareFeedback = '';
@@ -134,12 +146,39 @@
     {/if}
   </header>
 
+  <div class="chooser">
+    <Segmented
+      options={types}
+      value={selected.type}
+      onchange={selectType}
+      label={t('home.cardTypes')}
+    />
+    <div class="task">
+      <p id="current-card-status">
+        <span class="visually-hidden">{t(`card.${selected.type}`)}. </span>
+        {t(selected.card ? 'home.saved' : 'home.example')}
+      </p>
+      <button
+        type="button"
+        class="primary"
+        aria-describedby="current-card-status"
+        onclick={() => open(selected)}
+      >
+        {t(selected.card ? 'home.editCard' : 'home.createCard')}
+      </button>
+    </div>
+  </div>
+
   <section class="deck">
     <div class="scroller" bind:this={scroller} onscroll={track}>
       {#each slides as s, i (s.key)}
         <div class="slide">
           <button type="button" class="card-button" onclick={() => tapCard(i)}>
-            <span class="visually-hidden">{t(`card.${s.type}`)}</span>
+            <span class="visually-hidden"
+              >{t(`card.${s.type}`)}. {t(
+                s.card ? 'home.saved' : 'home.example',
+              )}.</span
+            >
             <PassCard layout={s.layout} sample={!s.card} />
           </button>
         </div>
@@ -212,13 +251,73 @@
     font-weight: 600;
   }
 
+  .chooser {
+    width: min(100%, 440px);
+    margin: var(--s-4) auto var(--s-2);
+  }
+
+  .chooser :global(.segmented) {
+    flex-wrap: wrap;
+    border-radius: var(--r-group);
+  }
+
+  .chooser :global(.segmented button) {
+    flex: 1 0 auto;
+    max-width: 100%;
+    padding: var(--s-1) var(--s-3);
+    font: var(--t-body);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .chooser :global(.segmented button.on) {
+    color: var(--wallet-bg);
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--label) 16%, transparent);
+  }
+
+  @media (forced-colors: active) {
+    .chooser :global(.segmented button.on) {
+      border: 1px solid Highlight;
+    }
+  }
+
+  .task {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-2);
+    margin-top: var(--s-3);
+  }
+
+  .task p {
+    flex: 1 0 auto;
+    max-width: 100%;
+    margin: 0;
+    color: var(--label);
+    font: var(--t-footnote);
+    overflow-wrap: anywhere;
+  }
+
+  .primary {
+    min-height: var(--target);
+    max-width: 100%;
+    padding: var(--s-2) var(--s-4);
+    border: 0;
+    border-radius: var(--r-capsule);
+    background: var(--wallet-bg);
+    color: var(--wallet-fg);
+    font: var(--t-headline);
+    overflow-wrap: anywhere;
+  }
+
   /*
    * The carousel takes the free height and sits in its middle. It runs edge
    * to edge of the window, past the page column, so cards slide off the
    * screen's edges instead of being cut inside it.
    */
   .deck {
-    --card-w: min(86vw, 380px, calc((100dvh - 230px) * 0.769));
+    --card-w: min(86vw, 380px, max(208px, calc((100dvh - 345px) * 0.769)));
     display: flex;
     flex: 1;
     flex-direction: column;
@@ -256,10 +355,8 @@
   }
 
   /*
-   * A card is 86% of the screen width, at most a phone's 380pt, and never
-   * taller than the screen allows: about 230pt go to the title, the dots and
-   * the privacy line, and a pass is 320:416, so its width is at most
-   * (height - 230) x 320/416.
+   * The previews keep the 320:416 Wallet proportions. On short screens they
+   * can shrink to 208px wide, then the page scrolls so details stay legible.
    */
   .slide {
     flex: 0 0 var(--card-w);

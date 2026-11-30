@@ -3,6 +3,7 @@ import jsQR from 'jsqr';
 import sharp from 'sharp';
 import { PIX_TOOL_PATH } from '../src/config';
 import { ACQUISITION_HEADER } from '../src/lib/acquisition';
+import { decodeEditLink } from '../src/state/edit-link';
 import { buildPixPayload } from '../src/lib/pix/brcode';
 import { badge, expectEditorClosed, lastPass, pt, watchCsp } from './helpers';
 
@@ -47,6 +48,30 @@ test('generates a scannable payment sign locally, and hides it when the form cha
   expect(csp).toEqual([]);
   expect(requests.some((url) => url.includes('example.com') || url.includes('/api/'))).toBe(false);
   expect(await page.evaluate(() => [localStorage.length, sessionStorage.length])).toEqual([0, 0]);
+});
+
+test('desktop can scan the prepared Wallet transfer directly from the Pix tool', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'chromium-desktop');
+  await generate(page);
+  const transfer = page.getByRole('button', { name: 'Mostrar QR para o iPhone' });
+  await transfer.focus();
+  await transfer.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Continue no iPhone' });
+  const qr = dialog.getByRole('img', { name: 'QR para abrir o cartão Pix no iPhone' });
+  await expect(qr).toBeVisible();
+  await expect(page.getByRole('img', { name: 'QR Code para pagamento via Pix' })).toHaveCount(0);
+  const { data, info: png } = await sharp(await qr.screenshot())
+    .ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const encoded = jsQR(new Uint8ClampedArray(data), png.width, png.height);
+  expect(encoded).not.toBeNull();
+  const link = new URL(encoded!.data);
+  expect(link.searchParams.get('via')).toBe('pix-tool');
+  expect(decodeEditLink(link.hash)).toMatchObject({ type: 'pix', key: payee.key });
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(transfer).toBeFocused();
 });
 
 test('opens the same payment data in Wallet and attributes the 32-byte signing request', async ({

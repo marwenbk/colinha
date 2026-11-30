@@ -3,7 +3,7 @@
 exports[`buildPassJson > matches the address snapshot 1`] = `
 {
   "backgroundColor": "rgb(0,98,143)",
-  "description": "Endereço",
+  "description": "Cartão Colinha de endereço",
   "eventTicket": {
     "auxiliaryFields": [
       {
@@ -55,6 +55,12 @@ Consolação, São Paulo - SP
         "value": "Não é documento oficial.",
       },
     ],
+    "headerFields": [
+      {
+        "key": "cardType",
+        "value": "Endereço",
+      },
+    ],
     "primaryFields": [
       {
         "key": "cep",
@@ -72,8 +78,8 @@ Consolação, São Paulo - SP
   },
   "foregroundColor": "rgb(255,255,255)",
   "formatVersion": 1,
-  "labelColor": "rgb(191,216,227)",
-  "logoText": "🇧🇷",
+  "labelColor": "rgb(255,255,255)",
+  "logoText": "Colinha",
   "organizationName": "Colinha",
   "passTypeIdentifier": "pass.xyz.colinha.card",
   "serialNumber": "0123456789abcdef0123456789abcdef",
@@ -99,7 +105,7 @@ exports[`buildPassJson > matches the docs snapshot 1`] = `
       "messageEncoding": "iso-8859-1",
     },
   ],
-  "description": "Documentos",
+  "description": "Cartão Colinha de documentos com CPF",
   "eventTicket": {
     "auxiliaryFields": [
       {
@@ -154,6 +160,12 @@ exports[`buildPassJson > matches the docs snapshot 1`] = `
         "value": "Não é documento oficial.",
       },
     ],
+    "headerFields": [
+      {
+        "key": "cardType",
+        "value": "Documentos",
+      },
+    ],
     "primaryFields": [
       {
         "key": "cpf",
@@ -172,7 +184,7 @@ exports[`buildPassJson > matches the docs snapshot 1`] = `
   "foregroundColor": "rgb(255,255,255)",
   "formatVersion": 1,
   "labelColor": "rgb(255,255,255)",
-  "logoText": "🇧🇷",
+  "logoText": "Colinha",
   "organizationName": "Colinha",
   "passTypeIdentifier": "pass.xyz.colinha.card",
   "serialNumber": "0123456789abcdef0123456789abcdef",
@@ -192,7 +204,7 @@ exports[`buildPassJson > matches the pix snapshot 1`] = `
       "messageEncoding": "iso-8859-1",
     },
   ],
-  "description": "Pix",
+  "description": "Cartão Colinha para receber Pix",
   "eventTicket": {
     "auxiliaryFields": [],
     "backFields": [
@@ -236,6 +248,12 @@ exports[`buildPassJson > matches the pix snapshot 1`] = `
         "value": "Não é documento oficial.",
       },
     ],
+    "headerFields": [
+      {
+        "key": "cardType",
+        "value": "Pix",
+      },
+    ],
     "primaryFields": [
       {
         "key": "key",
@@ -254,7 +272,7 @@ exports[`buildPassJson > matches the pix snapshot 1`] = `
   "foregroundColor": "rgb(255,255,255)",
   "formatVersion": 1,
   "labelColor": "rgb(255,255,255)",
-  "logoText": "🇧🇷",
+  "logoText": "Colinha",
   "organizationName": "Colinha",
   "passTypeIdentifier": "pass.xyz.colinha.card",
   "serialNumber": "0123456789abcdef0123456789abcdef",
