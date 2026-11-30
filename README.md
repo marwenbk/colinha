@@ -2,6 +2,8 @@
 
 Colinha turns the numbers you keep in your notes (CPF and other documents, address, Pix key) into Apple Wallet passes. Everything runs in the browser. There are no accounts and no database, and the server keeps no logs.
 
+The [free Pix QR generator](https://colinha.xyz/pt/gerador-qr-code-pix/) creates a printable sign locally in the browser and can open the same payment QR as an Apple Wallet card.
+
 ## How signing works (hash-only)
 
 Wallet only accepts passes signed with an Apple Pass Type ID certificate, and that private key can't live in the browser. So:
@@ -67,7 +69,7 @@ Pass Type ID certificates expire. `/api/health` shows `certNotAfter`; renew befo
 
 ## Counting passes
 
-The Worker counts outcomes in Cloudflare Analytics Engine (dataset `colinha_signs`, and `colinha_signs_preview` for the preview): one data point per signed pass and per rate-limited attempt. It records the outcome and the country Cloudflare derives from the connection. For passes created from a tagged public link, it also records one of `guide`, `share`, `qr`, `whatsapp`, or `editorial`. It never records the 32-byte fingerprint, the IP address or anything from the card. Analytics Engine keeps about three months.
+The Worker counts outcomes in Cloudflare Analytics Engine (dataset `colinha_signs`, and `colinha_signs_preview` for the preview): one data point per signed pass and per rate-limited attempt. It records the outcome and the country Cloudflare derives from the connection. For passes created from a tagged public link, it also records one of `guide`, `share`, `qr`, `whatsapp`, `editorial`, or `pix-tool`. The same dataset counts browser document loads of the Pix tool by country and distinguishes visits from the public alias printed on signs (`colinha.xyz/pix`). The counter excludes arbitrary query values, form inputs, the fingerprint, IP addresses and card data. Analytics Engine keeps about three months.
 
 To read the totals, run:
 

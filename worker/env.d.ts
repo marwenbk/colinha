@@ -18,8 +18,7 @@ export interface Env {
   /** Absent when the plan or config has no rate-limit binding; the check is then skipped. */
   SIGN_LIMITER?: RateLimit;
   /**
-   * Counts signing outcomes (Analytics Engine). One data point per signed or
-   * rate-limited request: the outcome and the country Cloudflare already
+   * Counts signing outcomes and Pix tool page views (Analytics Engine): the outcome and the country Cloudflare already
    * knows, plus an optional fixed campaign label for signed passes. Never
    * the body, the IP or anything from the card. Absent: no count.
    */

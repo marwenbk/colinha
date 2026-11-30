@@ -1,4 +1,4 @@
-const SOURCES = ['guide', 'share', 'qr', 'whatsapp', 'editorial'] as const;
+const SOURCES = ['guide', 'share', 'qr', 'whatsapp', 'editorial', 'pix-tool'] as const;
 
 export type AcquisitionSource = (typeof SOURCES)[number];
 export const ACQUISITION_HEADER = 'X-Colinha-Source';

@@ -3,6 +3,7 @@ import { readSigner } from './cert';
 import { importSigningKey } from './key';
 import { signDetached } from './cms';
 import { fromB64 } from './b64';
+import { PIX_TOOL_PATH } from '../src/config';
 import { ACQUISITION_HEADER, acquisitionSource } from '../src/lib/acquisition';
 
 type Signer = {
@@ -72,7 +73,7 @@ async function readExactly32(request: Request): Promise<Uint8Array | null> {
   return n === 32 ? out : null;
 }
 
-type Outcome = 'signed' | 'rate_limited';
+type Outcome = 'signed' | 'rate_limited' | 'pix_tool_view' | 'pix_sign_view';
 
 /** Records one outcome with country and, for a signature, an allowlisted campaign label. */
 function count(env: Env, request: Request, outcome: Outcome) {
@@ -141,12 +142,22 @@ async function health(env: Env): Promise<Response> {
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    const { pathname } = new URL(request.url);
+    const { pathname, searchParams } = new URL(request.url);
     if (pathname === '/api/sign') return sign(request, env);
     if (pathname === '/api/health' && request.method === 'GET')
       return health(env);
     if (pathname === '/api' || pathname.startsWith('/api/'))
       return text(404, 'Not found');
-    return env.ASSETS.fetch(request);
+    const response = await env.ASSETS.fetch(request);
+    if (
+      pathname === PIX_TOOL_PATH &&
+      request.method === 'GET' &&
+      request.headers.get('Sec-Fetch-Dest') === 'document' &&
+      response.ok &&
+      response.headers.get('Content-Type')?.startsWith('text/html')
+    ) {
+      count(env, request, searchParams.get('via') === 'placa' ? 'pix_sign_view' : 'pix_tool_view');
+    }
+    return response;
   },
 } satisfies { fetch(request: Request, env: Env): Promise<Response> };

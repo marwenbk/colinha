@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 const OUT = 'dist/client';
 const ORIGIN = 'https://colinha.xyz';
+const PIX_TOOL = '/pt/gerador-qr-code-pix/';
 
 const PT_TITLE = 'Colinha – CPF, endereço e Pix na Carteira do iPhone';
 const PT_DESC =
@@ -28,7 +29,7 @@ function fresh(): boolean {
   const built = statSync(idx).mtimeMs;
   const srcs = [
     'index.html', 'pt/index.html', 'en/index.html', 'vite.config.ts', 'src/config.ts',
-    ...GUIDES.map((g) => g.file),
+    ...GUIDES.map((g) => g.file), 'pt/gerador-qr-code-pix/index.html', 'public/_redirects',
   ];
   return srcs.every((s) => statSync(s).mtimeMs <= built);
 }
@@ -120,10 +121,23 @@ describe('home pages structured data', () => {
   });
 });
 
+describe('Pix generator discovery', () => {
+  it('publishes a crawlable page, links to it and redirects the printed URL', () => {
+    const entry = read('pt/gerador-qr-code-pix/index.html');
+    expect(entry).toContain('<h1>Gerador de QR Code Pix para imprimir</h1>');
+    expect(entry).toContain(`<link rel="canonical" href="${ORIGIN}${PIX_TOOL}"`);
+    expect(entry).not.toContain('noindex');
+    for (const file of ['pt/index.html', 'pt/pix-na-carteira/index.html']) {
+      expect(read(file)).toContain(`href="${PIX_TOOL}"`);
+    }
+    expect(read('_redirects')).toContain(`/pix ${PIX_TOOL}?via=placa 302`);
+  });
+});
+
 describe('static files', () => {
   it('sitemap lists every page with its translations', () => {
     const s = read('sitemap.xml');
-    const paths = ['/', '/pt/', '/en/', ...GUIDES.map((g) => g.path)];
+    const paths = ['/', '/pt/', '/en/', ...GUIDES.map((g) => g.path), PIX_TOOL];
     for (const path of paths) expect(s).toContain(`<loc>${ORIGIN}${path}</loc>`);
     expect(s.match(/<url>/g)).toHaveLength(paths.length);
     // The three home pages share one group of alternates.

@@ -1,7 +1,7 @@
 import { defineConfig, type Plugin } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { cloudflare } from '@cloudflare/vite-plugin';
-import { SITE_ORIGIN } from './src/config';
+import { PIX_TOOL_PATH, SITE_ORIGIN } from './src/config';
 
 /**
  * Every public page, grouped with its translations: [pt-BR, en, x-default].
@@ -12,7 +12,7 @@ const GROUPS: [string, string, string][] = [
   ['/pt/cpf-na-carteira/', '/en/cpf-in-apple-wallet/', '/pt/cpf-na-carteira/'],
   ['/pt/pix-na-carteira/', '/en/pix-in-apple-wallet/', '/pt/pix-na-carteira/'],
 ];
-const PAGES = [...new Set(GROUPS.flat())];
+const PAGES = [...new Set([...GROUPS.flat(), PIX_TOOL_PATH])];
 
 // SITE_ORIGIN (src/config.ts) is the single source for absolute URLs: it fills
 // %SITE_ORIGIN% in the HTML pages and generates robots.txt and sitemap.xml.
@@ -30,8 +30,8 @@ function siteOrigin(): Plugin {
     generateBundle() {
       if (this.environment?.name !== 'client') return;
       const urls = PAGES.map((p) => {
-        const group = GROUPS.find((g) => g.includes(p))!;
-        return `  <url>\n    <loc>${SITE_ORIGIN}${p}</loc>\n${alt(group, '    ')}\n  </url>`;
+        const group = GROUPS.find((g) => g.includes(p));
+        return `  <url>\n    <loc>${SITE_ORIGIN}${p}</loc>${group ? `\n${alt(group, '    ')}` : ''}\n  </url>`;
       }).join('\n');
       this.emitFile({
         type: 'asset',
@@ -65,6 +65,7 @@ export default defineConfig({
             en: 'en/index.html',
             ptCpf: 'pt/cpf-na-carteira/index.html',
             ptPix: 'pt/pix-na-carteira/index.html',
+            ptPixTool: 'pt/gerador-qr-code-pix/index.html',
             enCpf: 'en/cpf-in-apple-wallet/index.html',
             enPix: 'en/pix-in-apple-wallet/index.html',
           },

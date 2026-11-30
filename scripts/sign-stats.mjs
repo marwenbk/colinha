@@ -88,6 +88,8 @@ const total = (o) => Number(totals.find((r) => r.outcome === o)?.n ?? 0);
 console.log(`Last ${days} days (${dataset})`);
 console.log(`  Passes signed:          ${total('signed')}`);
 console.log(`  Rate-limited attempts:  ${total('rate_limited')}`);
+console.log(`  Pix tool page loads:    ${total('pix_tool_view') + total('pix_sign_view')}`);
+console.log(`    From printed URL:    ${total('pix_sign_view')}`);
 if (byDay.length) {
   console.log('\nSigned by day');
   for (const r of byDay) console.log(`  ${String(r.day).slice(0, 10)}  ${Number(r.n)}`);

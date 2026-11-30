@@ -2,7 +2,7 @@
   "name": "colinha",
   "main": "worker/index.ts",
   "compatibility_date": "2026-11-01",
-  "assets": { "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "assets": { "binding": "ASSETS", "run_worker_first": ["/api/*", "/pt/gerador-qr-code-pix/"] },
   "observability": { "enabled": false, "logs": { "invocation_logs": false } },
   "ratelimits": [
     {
@@ -21,7 +21,7 @@
           "simple": { "limit": 20, "period": 60 },
         },
       ],
-      // One data point per signed or rate-limited request (outcome + country).
+      // Aggregate signing outcomes and Pix tool page views.
       "analytics_engine_datasets": [
         { "binding": "SIGN_STATS", "dataset": "colinha_signs_preview" },
       ],
@@ -40,7 +40,7 @@
           "simple": { "limit": 20, "period": 60 },
         },
       ],
-      // One data point per signed or rate-limited request (outcome + country).
+      // Aggregate signing outcomes and Pix tool page views.
       "analytics_engine_datasets": [
         { "binding": "SIGN_STATS", "dataset": "colinha_signs" },
       ],

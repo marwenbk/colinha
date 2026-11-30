@@ -1,7 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import type { Card, CardType, PassLayout } from '../cards/types';
-  import { ORG_NAME, SITE_ORIGIN } from '../config';
+  import { ORG_NAME, PIX_TOOL_PATH, SITE_ORIGIN } from '../config';
   import { locale, t } from '../i18n/current';
   import Lock from '../ui/icons/Lock.svelte';
   import PassCard from '../ui/PassCard.svelte';
@@ -152,10 +152,15 @@
     </div>
   </section>
 
-  <button type="button" class="privacy" onclick={oninfo}>
-    <Lock size={15} />
-    <span>{t('privacy.line')}</span>
-  </button>
+  <footer class="links">
+    <button type="button" class="privacy" onclick={oninfo}>
+      <Lock size={15} />
+      <span>{t('privacy.line')}</span>
+    </button>
+    {#if locale() === 'pt'}
+      <a class="tool" href={PIX_TOOL_PATH}>Gerador de QR Code Pix</a>
+    {/if}
+  </footer>
 </main>
 
 {#if shareFeedback}
@@ -296,19 +301,31 @@
     background: var(--label);
   }
 
-  .privacy {
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 var(--s-3);
+    margin-top: var(--s-4);
+  }
+
+  .privacy,
+  .tool {
     display: flex;
     align-items: center;
     justify-content: center;
     gap: var(--s-2);
     min-height: var(--target);
-    margin: var(--s-4) auto 0;
-    padding: 0 var(--s-4);
+    padding: 0 var(--s-1);
     border: 0;
     border-radius: var(--r-capsule);
     background: transparent;
     font: var(--t-footnote);
     color: var(--label-2);
+  }
+
+  .tool {
+    text-underline-offset: 3px;
   }
 
   @media (prefers-reduced-motion: reduce) {

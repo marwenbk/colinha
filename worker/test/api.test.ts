@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { SELF } from 'cloudflare:test';
 import { Certificate, ContentInfo, SignedData } from 'pkijs';
+import { PIX_TOOL_PATH } from '../../src/config';
 import worker from '../index';
 import type { Env } from '../env';
 import {
@@ -106,6 +107,32 @@ describe('signing counter (Analytics Engine)', () => {
     const res = await call(post(new Uint8Array(32)), { ...makeEnv(okLimiter()), SIGN_STATS: broken });
     expect(res.status).toBe(200);
   });
+});
+
+test('counts Pix tool browser navigations and separately counts the public sign link', async () => {
+  const writeDataPoint = vi.fn();
+  const env = {
+    ...makeEnv(),
+    ASSETS: { fetch: async () => new Response('<html></html>', { headers: { 'Content-Type': 'text/html' } }) },
+    SIGN_STATS: { writeDataPoint },
+  };
+  const path = (search: string) => `https://x${PIX_TOOL_PATH}${search}`;
+  await call(new Request(path('')), env);
+  expect(writeDataPoint).not.toHaveBeenCalled();
+
+  const headers = { 'Sec-Fetch-Dest': 'document' };
+  for (const [search, outcome] of [
+    ['?via=unrecognized', 'pix_tool_view'],
+    ['?via=placa', 'pix_sign_view'],
+  ]) {
+    const response = await call(new Request(path(search), { headers }), env);
+    expect(response.ok).toBe(true);
+    expect(writeDataPoint).toHaveBeenLastCalledWith({
+      indexes: [outcome],
+      blobs: [outcome, 'XX'],
+      doubles: [1],
+    });
+  }
 });
 
 describe('POST /api/sign', () => {
