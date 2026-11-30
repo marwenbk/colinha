@@ -1,4 +1,4 @@
-// Prints how many passes were signed: in total, by day and by country, plus
+// Prints how many passes were signed: total, by day, country and source, plus
 // rate-limited attempts. Reads the Worker's Analytics Engine counter.
 //
 // Usage: node scripts/sign-stats.mjs [days] [dataset]
@@ -74,12 +74,14 @@ async function sql(query) {
 
 // Data points may be sampled at high volume; _sample_interval scales them back.
 const since = `timestamp > NOW() - INTERVAL '${days}' DAY`;
-const [totals, byDay, byCountry] = await Promise.all([
+const [totals, byDay, byCountry, bySource] = await Promise.all([
   sql(`SELECT blob1 AS outcome, SUM(_sample_interval) AS n FROM ${dataset} WHERE ${since} GROUP BY outcome`),
   sql(`SELECT toStartOfInterval(timestamp, INTERVAL '1' DAY) AS day, SUM(_sample_interval) AS n
        FROM ${dataset} WHERE ${since} AND blob1 = 'signed' GROUP BY day ORDER BY day`),
   sql(`SELECT blob2 AS country, SUM(_sample_interval) AS n
        FROM ${dataset} WHERE ${since} AND blob1 = 'signed' GROUP BY country ORDER BY n DESC`),
+  sql(`SELECT blob3 AS source, SUM(_sample_interval) AS n
+       FROM ${dataset} WHERE ${since} AND blob1 = 'signed' GROUP BY source ORDER BY n DESC`),
 ]);
 
 const total = (o) => Number(totals.find((r) => r.outcome === o)?.n ?? 0);
@@ -93,4 +95,8 @@ if (byDay.length) {
 if (byCountry.length) {
   console.log('\nSigned by country');
   for (const r of byCountry) console.log(`  ${r.country}  ${Number(r.n)}`);
+}
+if (bySource.length) {
+  console.log('\nSigned by source');
+  for (const r of bySource) console.log(`  ${r.source || 'untagged'}  ${Number(r.n)}`);
 }

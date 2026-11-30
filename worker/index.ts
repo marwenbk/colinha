@@ -3,6 +3,7 @@ import { readSigner } from './cert';
 import { importSigningKey } from './key';
 import { signDetached } from './cms';
 import { fromB64 } from './b64';
+import { ACQUISITION_HEADER, acquisitionSource } from '../src/lib/acquisition';
 
 type Signer = {
   key: CryptoKey;
@@ -73,11 +74,14 @@ async function readExactly32(request: Request): Promise<Uint8Array | null> {
 
 type Outcome = 'signed' | 'rate_limited';
 
-/** Records one outcome: no body, no IP, only what Cloudflare already knows (the country). */
+/** Records one outcome with country and, for a signature, an allowlisted campaign label. */
 function count(env: Env, request: Request, outcome: Outcome) {
   const country = (request as Request & { cf?: { country?: string } }).cf?.country ?? 'XX';
+  const blobs: string[] = [outcome, country];
+  const source = outcome === 'signed' ? acquisitionSource(request.headers.get(ACQUISITION_HEADER)) : undefined;
+  if (source) blobs.push(source);
   try {
-    env.SIGN_STATS?.writeDataPoint({ indexes: [outcome], blobs: [outcome, country], doubles: [1] });
+    env.SIGN_STATS?.writeDataPoint({ indexes: [outcome], blobs, doubles: [1] });
   } catch {
     // Counting must never break signing.
   }

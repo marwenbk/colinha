@@ -28,6 +28,27 @@ test.describe('in-app browser (Instagram)', () => {
     ).toHaveCount(0);
     expect(csp).toEqual([]);
   });
+
+  test('copying a tagged link to Safari keeps the source and private edit data', async ({ page }, info) => {
+    test.skip(info.project.name !== 'webkit-iphone', 'iPhone only');
+    const copied = page.waitForEvent('console', (msg) => msg.text().startsWith('colinha copy:'));
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText: async (value: string) => console.info(`colinha copy:${value}`) },
+      });
+    });
+    await page.goto('/pt/?card=docs&via=share');
+    await page.getByLabel(pt['field.cpf'], { exact: true }).fill('52998224725');
+    await page.getByRole('button', { name: pt['guard.copyLink'] }).click();
+    const link = new URL((await copied).text().slice('colinha copy:'.length));
+    expect(link.pathname).toBe('/pt/');
+    expect(link.search).toBe('?via=share');
+    expect(decodeEditLink(link.hash)).toMatchObject({ type: 'docs', cpf: '52998224725' });
+    await page.goto(link.href);
+    await expect(page.getByLabel(pt['field.cpf'], { exact: true })).toHaveValue('529.982.247-25');
+    await expect(page).toHaveURL(/\/pt\/$/);
+  });
 });
 
 test.describe('desktop handoff', () => {

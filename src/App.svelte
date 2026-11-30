@@ -3,12 +3,17 @@
   import { newCard } from './cards/templates';
   import type { Card, CardType } from './cards/types';
   import { detectEnv } from './env/detect';
+  import type { AcquisitionSource } from './lib/acquisition';
   import Editor from './screens/Editor.svelte';
   import Home from './screens/Home.svelte';
   import InfoSheet from './screens/InfoSheet.svelte';
   import { cards } from './state/cards.svelte';
 
-  let { initialCard = null }: { initialCard?: Card | null } = $props();
+  let {
+    initialCard = null,
+    initialType,
+    initialSource,
+  }: { initialCard?: Card | null; initialType?: CardType; initialSource?: AcquisitionSource } = $props();
 
   const env = detectEnv(navigator.userAgent, navigator.maxTouchPoints);
   // The Editor stays mounted while its sheet slides out; `session` remounts it per card.
@@ -47,6 +52,7 @@
 
 <Home
   list={cards.list}
+  {initialType}
   oncreate={create}
   onedit={edit}
   oninfo={() => (infoOpen = true)} />
@@ -55,6 +61,6 @@
 
 {#if editing}
   {#key session}
-    <Editor card={editing} {env} open={editorOpen} onclose={closeEditor} />
+    <Editor card={editing} {env} open={editorOpen} onclose={closeEditor} source={session === 0 ? initialSource : undefined} />
   {/key}
 {/if}

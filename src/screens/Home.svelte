@@ -1,27 +1,29 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import type { Card, CardType, PassLayout } from '../cards/types';
-  import { ORG_NAME } from '../config';
-  import { t } from '../i18n/current';
+  import { ORG_NAME, SITE_ORIGIN } from '../config';
+  import { locale, t } from '../i18n/current';
   import Lock from '../ui/icons/Lock.svelte';
   import PassCard from '../ui/PassCard.svelte';
+  import Toast from '../ui/Toast.svelte';
   import { previewLayout, sampleLayout } from './preview';
 
   let {
     list,
+    initialType = 'docs',
     oncreate,
     onedit,
     oninfo,
   }: {
     list: Card[];
+    initialType?: CardType;
     oncreate: (type: CardType) => void;
     onedit: (card: Card) => void;
     oninfo: () => void;
   } = $props();
 
-  // Home is a carousel: Pix on the left, the CPF card in the middle (where it
-  // opens), Address on the right; swipe to switch. A type with nothing saved
-  // shows its example.
+  // Pix is on the left, CPF in the middle, and Address on the right.
+  // A type with nothing saved shows its example.
   const samples = {
     pix: sampleLayout('pix', t),
     docs: sampleLayout('docs', t),
@@ -47,8 +49,9 @@
   const hasDocs = $derived(docs.length > 0);
 
   let scroller: HTMLDivElement | undefined = $state();
-  // Start on the (first) CPF card.
   let active = $state(1);
+  let sharing = $state(false);
+  let shareFeedback = $state('');
 
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -73,7 +76,11 @@
   }
 
   $effect(() => {
-    if (scroller) untrack(() => goTo(1, false));
+    if (!scroller) return;
+    untrack(() => {
+      const index = slides.findIndex((s) => s.type === initialType);
+      goTo(index, false);
+    });
   });
 
   function open(s: Slide) {
@@ -86,11 +93,42 @@
     if (i === active) open(slides[i]);
     else goTo(i);
   }
+
+  async function share() {
+    const type = slides[active]?.type ?? 'docs';
+    // Build an invitation to a blank template from public values only.
+    const url = `${SITE_ORIGIN}/${locale()}/?card=${type}&via=share`;
+    shareFeedback = '';
+    sharing = true;
+    try {
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: ORG_NAME, text: t('share.text'), url });
+          return;
+        } catch (error) {
+          if (error instanceof DOMException && error.name === 'AbortError') return;
+        }
+      }
+      await navigator.clipboard.writeText(url);
+      shareFeedback = t('guard.copied');
+    } catch {
+      shareFeedback = t('share.copyError');
+    } finally {
+      sharing = false;
+    }
+  }
 </script>
 
 <main class="home">
   <header>
-    <h1>{ORG_NAME}</h1>
+    <div class="title-row">
+      <h1>{ORG_NAME}</h1>
+      {#if list.length > 0}
+        <button type="button" class="share" disabled={sharing} onclick={share}>
+          {t('action.share')}
+        </button>
+      {/if}
+    </div>
     {#if !hasDocs}
       <p class="tagline">{t('app.tagline')}</p>
     {/if}
@@ -120,6 +158,10 @@
   </button>
 </main>
 
+{#if shareFeedback}
+  <Toast message={shareFeedback} onhide={() => (shareFeedback = '')} />
+{/if}
+
 <style>
   .home {
     display: flex;
@@ -135,6 +177,14 @@
     min-height: var(--target);
   }
 
+  .title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+  }
+
   h1 {
     margin: 0;
     font: var(--t-large);
@@ -144,6 +194,17 @@
     margin: var(--s-1) 0 0;
     font: var(--t-body);
     color: var(--label-2);
+  }
+
+  .share {
+    min-height: var(--target);
+    padding: 0 var(--s-3);
+    border: 0;
+    border-radius: var(--r-capsule);
+    background: var(--surface);
+    color: var(--label);
+    font: var(--t-footnote);
+    font-weight: 600;
   }
 
   /*

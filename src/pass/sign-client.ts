@@ -1,4 +1,5 @@
-// Sends SHA-256(manifest), and only that, to the Worker; gets back the DER signature.
+// Sends SHA-256(manifest) as the body to the Worker; gets back the DER signature.
+import { ACQUISITION_HEADER, type AcquisitionSource } from '../lib/acquisition';
 
 export type SignErrorKind = 'offline' | 'rate' | 'server';
 
@@ -12,15 +13,18 @@ export class SignError extends Error {
 export async function requestSignature(
   manifest: Uint8Array,
   f: typeof fetch = fetch,
+  source?: AcquisitionSource,
 ): Promise<Uint8Array> {
   const digest = new Uint8Array(
     await crypto.subtle.digest('SHA-256', manifest as Uint8Array<ArrayBuffer>),
   );
   let res: Response;
   try {
+    const headers = new Headers({ 'Content-Type': 'application/octet-stream' });
+    if (source) headers.set(ACQUISITION_HEADER, source);
     res = await f('/api/sign', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/octet-stream' },
+      headers,
       body: digest,
     });
   } catch (e) {

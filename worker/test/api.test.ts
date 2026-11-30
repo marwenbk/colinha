@@ -80,6 +80,18 @@ describe('signing counter (Analytics Engine)', () => {
     });
   });
 
+  test.each([
+    ['whatsapp', ['signed', 'BR', 'whatsapp']],
+    ['private-value.example', ['signed', 'BR']],
+  ])('keeps only allowlisted source labels (%s)', async (source, blobs) => {
+    const s = stats();
+    const req = withCountry(post(new Uint8Array(32), { 'X-Colinha-Source': source }), 'BR');
+    const res = await call(req, { ...makeEnv(), SIGN_STATS: s });
+    expect(res.status).toBe(200);
+    expect(s.writeDataPoint).toHaveBeenCalledOnce();
+    expect(s.writeDataPoint).toHaveBeenCalledWith({ indexes: ['signed'], blobs, doubles: [1] });
+  });
+
   test('rejected requests record nothing', async () => {
     const s = stats();
     const env = { ...makeEnv(okLimiter()), SIGN_STATS: s };

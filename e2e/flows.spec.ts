@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import { SITE_ORIGIN } from '../src/config';
+import { ACQUISITION_HEADER } from '../src/lib/acquisition';
 import { encodeEditLink } from '../src/state/edit-link';
 import {
   badge,
@@ -95,6 +97,60 @@ test('privacy: only same-origin requests, and the only POST is /api/sign with 32
     expect(`${r.method()} ${new URL(r.url()).pathname}`).toBe('POST /api/sign');
     expect(r.postDataBuffer()?.length).toBe(32);
   }
+});
+
+test('a public invitation opens a blank editor and attributes only its initial signature', async ({ page }) => {
+  const signRequest = () => page.waitForRequest((r) => r.method() === 'POST' && new URL(r.url()).pathname === '/api/sign');
+  await page.goto('/pt/?card=docs&via=qr');
+  const editor = page.getByRole('dialog', { name: pt['card.docs'] });
+  await expect(editor).toBeVisible();
+  await expect(editor.getByLabel(pt['field.cpf'], { exact: true })).toHaveValue('');
+  await fillDocs(page);
+
+  const firstRequest = signRequest();
+  await badge(page).click();
+  const first = await firstRequest;
+  expect(first.headers()[ACQUISITION_HEADER.toLowerCase()]).toBe('qr');
+  expect(first.postDataBuffer()?.length).toBe(32);
+  await expectEditorClosed(page);
+
+  await homeCard(page, 'docs').click();
+  await expect(editor).toBeVisible();
+  const nextRequest = signRequest();
+  await badge(page).click();
+  expect((await nextRequest).headers()[ACQUISITION_HEADER.toLowerCase()]).toBeUndefined();
+  await expectEditorClosed(page);
+});
+
+test('the Pix guide opens a blank Pix editor', async ({ page }) => {
+  await page.goto('/pt/pix-na-carteira/');
+  await page.getByRole('link', { name: 'Criar meu cartão Pix', exact: true }).first().click();
+  await expect(page).toHaveURL(/\/pt\/\?card=pix&via=guide$/);
+  const editor = page.getByRole('dialog', { name: pt['card.pix'] });
+  await expect(editor).toBeVisible();
+  await expect(editor.getByLabel(pt['field.pixKey'], { exact: true })).toHaveValue('');
+});
+
+test('sharing a saved card sends only a public template link', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', {
+      configurable: true,
+      value: async (payload: ShareData) => console.info(`colinha share:${JSON.stringify(payload)}`),
+    });
+  });
+  await seedCards(page, [pixCard()]);
+  await page.goto('/pt/?card=pix&via=editorial');
+  await page.getByRole('dialog', { name: pt['card.pix'] })
+    .getByRole('button', { name: pt['a11y.close'] }).click();
+  await expectEditorClosed(page);
+  await expect(page.locator('.dot').first()).toHaveClass(/\bon\b/);
+  const share = page.waitForEvent('console', (msg) => msg.text().startsWith('colinha share:'));
+  await page.getByRole('button', { name: pt['action.share'] }).click();
+  expect(JSON.parse((await share).text().slice('colinha share:'.length))).toEqual({
+    title: 'Colinha',
+    text: pt['share.text'],
+    url: `${SITE_ORIGIN}/pt/?card=pix&via=share`,
+  });
 });
 
 test('an edit link opens the Editor prefilled and clears the hash', async ({

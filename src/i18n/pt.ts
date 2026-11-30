@@ -31,6 +31,10 @@ export const pt: Record<MessageKey, string> = {
   'action.addToWallet': 'Adicionar à Carteira',
   'action.delete': 'Apagar cartão',
   'action.eraseAll': 'Apagar tudo',
+  'action.share': 'Indicar a Colinha',
+  'share.text':
+    'Guarde CPF, endereço ou chave Pix na Carteira do iPhone. É grátis e sem cadastro.',
+  'share.copyError': 'Não foi possível copiar o link.',
   'confirm.delete': 'Apagar este cartão?',
   'confirm.deleteNote': 'Ele continua na Carteira.',
   'confirm.eraseAll': 'Apagar tudo deste aparelho?',
@@ -52,7 +56,10 @@ export const pt: Record<MessageKey, string> = {
   'guard.desktopHint': 'Aponte a câmera do iPhone.',
   'guard.android': 'Por enquanto, só no iPhone.',
   'info.built': 'O cartão é montado neste aparelho.',
-  'info.signed': 'Só uma impressão digital ilegível é enviada para assinatura.',
+  'info.signed':
+    'Só uma impressão digital ilegível do cartão é enviada para assinatura.',
+  'info.stats':
+    'Contamos assinaturas por país e origem do link, sem identificar você.',
   'info.open': 'Código aberto.',
   'info.github': 'Ver no GitHub',
   'pass.edit': 'Editar este cartão',

@@ -2,6 +2,7 @@
 import { toLayout } from '../cards/layout';
 import type { Card } from '../cards/types';
 import type { T } from '../i18n';
+import type { AcquisitionSource } from '../lib/acquisition';
 import { encodeEditLink } from '../state/edit-link';
 import { type ImageLoader, loadPassImages } from './assets';
 import { buildManifest } from './manifest';
@@ -13,6 +14,8 @@ import { zipPass } from './zip';
 export const PKPASS_TYPE = 'application/vnd.apple.pkpass';
 
 export interface PkpassDeps {
+  /** Optional public campaign label for the signature counter. */
+  source?: AcquisitionSource;
   /** Used only for POST /api/sign. */
   fetch?: typeof fetch;
   /** Reads `/pass/<name>.png`; defaults to a cached same-origin fetch. */
@@ -33,7 +36,7 @@ export async function buildPkpass(
     ...backgroundImages(layout.art, layout.tone),
   };
   const manifest = await buildManifest(files);
-  const signature = await requestSignature(manifest, deps.fetch);
+  const signature = await requestSignature(manifest, deps.fetch, deps.source);
   const zip = zipPass({ ...files, 'manifest.json': manifest, signature });
   return new Blob([zip as Uint8Array<ArrayBuffer>], { type: PKPASS_TYPE });
 }

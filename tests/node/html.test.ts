@@ -103,7 +103,8 @@ describe.each(GUIDES)('guide $file', (g) => {
   });
   it('links into the app and loads nothing from other sites', () => {
     const h = html();
-    expect(h).toContain(`class="cta" href="/${g.lang === 'en' ? 'en' : 'pt'}/"`);
+    const target = g.path.includes('/pix-') ? 'pix' : 'docs';
+    expect(h).toContain(`class="cta" href="/${g.lang === 'en' ? 'en' : 'pt'}/?card=${target}&amp;via=guide"`);
     expect(h).not.toContain('%SITE_ORIGIN%');
     expect(h).not.toMatch(/<script(?![^>]*application\/ld\+json)[^>]*>/);
     const resources = [...h.matchAll(/(?:src="|<link[^>]*href=")(https?:\/\/[^"]+)"/g)].map((m) => m[1]);

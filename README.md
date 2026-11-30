@@ -7,14 +7,14 @@ Colinha turns the numbers you keep in your notes (CPF and other documents, addre
 Wallet only accepts passes signed with an Apple Pass Type ID certificate, and that private key can't live in the browser. So:
 
 1. The page builds the pass and its `manifest.json` locally.
-2. It sends the Worker only `SHA-256(manifest.json)`: 32 bytes, `POST /api/sign`.
+2. It sends `SHA-256(manifest.json)` as the 32-byte body of `POST /api/sign`. A public campaign link can also add a fixed channel label as a header.
 3. The Worker returns the detached CMS signature. The page zips the `.pkpass` itself.
 
 The Worker never sees your name, CPF, Pix key or the pass file. The pass serial number is a random 128-bit value, so the manifest, and therefore its hash, contains 128 bits of randomness the server never sees. The hash can't be brute-forced back into the card data, even for low-entropy fields like a CPF.
 
 ## Check it yourself
 
-Open Safari Web Inspector (Develop > your iPhone or Mac > Network), build a pass, and add it to Wallet. You should see only same-origin static files and `POST /api/sign` requests with 32-byte bodies. Nothing else leaves the page.
+Open Safari Web Inspector (Develop > your iPhone or Mac > Network), build a pass, and add it to Wallet. You should see only same-origin static files and `POST /api/sign` requests with 32-byte bodies. An allowlisted `X-Colinha-Source` header appears when creating from a tagged public link.
 
 ## Self-hosting
 
@@ -67,7 +67,7 @@ Pass Type ID certificates expire. `/api/health` shows `certNotAfter`; renew befo
 
 ## Counting passes
 
-The Worker counts outcomes in Cloudflare Analytics Engine (dataset `colinha_signs`, and `colinha_signs_preview` for the preview): one data point per signed pass and per rate-limited attempt, holding only the outcome and the country Cloudflare already derives from the connection. It never records the 32-byte fingerprint, the IP address or anything from the card. Analytics Engine keeps about three months.
+The Worker counts outcomes in Cloudflare Analytics Engine (dataset `colinha_signs`, and `colinha_signs_preview` for the preview): one data point per signed pass and per rate-limited attempt. It records the outcome and the country Cloudflare derives from the connection. For passes created from a tagged public link, it also records one of `guide`, `share`, `qr`, `whatsapp`, or `editorial`. It never records the 32-byte fingerprint, the IP address or anything from the card. Analytics Engine keeps about three months.
 
 To read the totals, run:
 
@@ -75,7 +75,7 @@ To read the totals, run:
 node scripts/sign-stats.mjs
 ```
 
-It uses your Wrangler login (`pnpm wrangler login`) and prints passes signed (total, by day, by country) and rate-limited attempts. Pass a number of days and `colinha_signs_preview` as arguments to look at a shorter window or the preview. On another machine or in CI, set `CLOUDFLARE_API_TOKEN` (a token with **Account › Account Analytics › Read**) and `CLOUDFLARE_ACCOUNT_ID` instead.
+It uses your Wrangler login (`pnpm wrangler login`) and prints passes signed (total, by day, country and source) and rate-limited attempts. Pass a number of days and `colinha_signs_preview` as arguments to look at a shorter window or the preview. On another machine or in CI, set `CLOUDFLARE_API_TOKEN` (a token with **Account › Account Analytics › Read**) and `CLOUDFLARE_ACCOUNT_ID` instead. The counter measures signatures, which can include retries and do not confirm Wallet installation.
 
 ## Before launch
 

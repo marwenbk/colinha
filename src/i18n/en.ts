@@ -29,6 +29,10 @@ export const en = {
   'action.addToWallet': 'Add to wallet',
   'action.delete': 'Delete card',
   'action.eraseAll': 'Erase everything',
+  'action.share': 'Share Colinha',
+  'share.text':
+    'Keep your CPF, address, or Pix key in Apple Wallet. Free, no account needed.',
+  'share.copyError': 'Could not copy the link.',
   'confirm.delete': 'Delete this card?',
   'confirm.deleteNote': 'It stays in Wallet.',
   'confirm.eraseAll': 'Erase everything from this device?',
@@ -50,7 +54,10 @@ export const en = {
   'guard.desktopHint': 'Point your iPhone camera here.',
   'guard.android': 'iPhone only, for now.',
   'info.built': 'The card is built on this device.',
-  'info.signed': 'Only an unreadable fingerprint is sent for signing.',
+  'info.signed':
+    'Only an unreadable fingerprint of the card is sent for signing.',
+  'info.stats':
+    'We count signatures by country and link source without identifying you.',
   'info.open': 'Open source.',
   'info.github': 'View on GitHub',
   'pass.edit': 'Edit this card',

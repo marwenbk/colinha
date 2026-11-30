@@ -20,7 +20,8 @@ export interface Env {
   /**
    * Counts signing outcomes (Analytics Engine). One data point per signed or
    * rate-limited request: the outcome and the country Cloudflare already
-   * knows. Never the body, the IP or anything from the card. Absent: no count.
+   * knows, plus an optional fixed campaign label for signed passes. Never
+   * the body, the IP or anything from the card. Absent: no count.
    */
   SIGN_STATS?: AnalyticsEngineDataset;
 }

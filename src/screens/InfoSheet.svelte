@@ -28,6 +28,7 @@
   <Group>
     <p class="row line">{t('info.built')}</p>
     <p class="row line">{t('info.signed')}</p>
+    <p class="row line">{t('info.stats')}</p>
     <p class="row line">
       <span>{t('info.open')}</span>
       <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">{t('info.github')}</a>

@@ -3,8 +3,9 @@
   import { firstInvalid } from '../cards/templates';
   import type { Card } from '../cards/types';
   import type { Env } from '../env/detect';
-  import { t } from '../i18n/current';
+  import { locale, t } from '../i18n/current';
   import type { MessageKey } from '../i18n';
+  import type { AcquisitionSource } from '../lib/acquisition';
   import { detectPixKey } from '../lib/pix/key';
   import { deliverPass } from '../pass/deliver';
   import { buildPkpass } from '../pass/pkpass';
@@ -19,8 +20,9 @@
   import EditorFields from './EditorFields.svelte';
   import { previewLayout } from './preview';
 
-  let { card, env, open, onclose }: { card: Card; env: Env; open: boolean; onclose: () => void } =
-    $props();
+  let {
+    card, env, open, onclose, source,
+  }: { card: Card; env: Env; open: boolean; onclose: () => void; source?: AcquisitionSource } = $props();
 
   /** If the page never hides after delivery (no Wallet sheet), close anyway after this long. */
   const STAY_MS = 3000;
@@ -43,7 +45,15 @@
 
   const layout = $derived(previewLayout(draft, t));
   const saved = $derived(cards.list.some((c) => c.id === draft.id));
-  const link = $derived(encodeEditLink($state.snapshot(draft) as Card, location.origin));
+  const link = $derived.by(() => {
+    const editLink = encodeEditLink($state.snapshot(draft) as Card, location.origin);
+    if (!source) return editLink;
+    // Carry the channel through same-person Safari/desktop handoffs. Card data stays in the fragment.
+    const url = new URL(editLink);
+    url.pathname = `/${locale()}/`;
+    url.searchParams.set('via', source);
+    return url.href;
+  });
 
   let stopWaiting: (() => void) | null = null;
   // Set when the Editor is torn down; an Add still in flight must then do nothing.
@@ -101,7 +111,7 @@
     pocket = true; // runs alongside the build, only in answer to the tap
     const next = { ...($state.snapshot(draft) as Card), updatedAt: Date.now() };
     try {
-      const blob = await buildPkpass(next, t, location.origin);
+      const blob = await buildPkpass(next, t, location.origin, { source });
       if (abandoned()) return;
       cards.save(next);
       await deliverPass(blob);
